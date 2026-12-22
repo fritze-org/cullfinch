@@ -53,6 +53,9 @@ compatibility option, and `-platform wayland` requires the native path.
 
 ## Build
 
+The `dev` preset runs clang-tidy, which `setup-macos.sh` does not install on Intel Macs. Use
+`dev-fast` there, or install LLVM 19 or newer yourself; CI pins LLVM 23.
+
 ```sh
 ./scripts/setup-linux.sh      # or ./scripts/setup-macos.sh
 cmake --preset dev
@@ -170,8 +173,7 @@ not a source the settings are generated from** -- nothing applies them automatic
 made in the web UI has to be exported back to here, and a change made here has to be imported. A
 divergence is a documentation bug, not a protection that quietly stopped working.
 
-`Required checks` is the one job that depends on every required CI job (pre-commit on both
-platforms, every build-and-test entry, clang-tidy and coverage). It is named as a required check
+`Required checks` is the one job that depends on every required CI job (pre-commit, every build-and-test entry, clang-tidy and coverage). It is named as a required check
 and so is each job behind it: naming the aggregation alone would be enough, and listing them
 individually is the belt to its braces -- a job accidentally dropped from the aggregation's
 `needs` still blocks the merge. `codecov/patch` stays informational, as `codecov.yml` records.

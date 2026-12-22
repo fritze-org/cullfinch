@@ -17,11 +17,13 @@ fail_fast: false
 exclude: |
   (?x)^(
       tests/fixtures/.*|
-      cmake/ports/.*|
       docs/design\.md|
-      .*\.lock
+      uv\.lock
   )$
 
+# cmake/ports holds copies of upstream vcpkg ports, kept comparable with their
+# source. The hooks that would reformat them or judge their style each exclude it;
+# the integrity and private-key hooks still apply.
 repos:
   # ---------------------------------------------------------------- C++ format
   # Track the same LLVM major as CULLFINCH_LLVM_MAJOR in
@@ -35,6 +37,7 @@ repos:
         name: clang-format (LLVM 23)
         types_or: [c, c++]
         args: [--style=file]
+        exclude: ^cmake/ports/
 
   # ------------------------------------------------------------ editor settings
   - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
@@ -46,6 +49,7 @@ repos:
         exclude: |
           (?x)^(
               tests/fixtures/.*|
+              cmake/ports/.*|
               uv\.lock
           )$
 
@@ -62,12 +66,14 @@ repos:
           --in-place
         language: system
         files: (CMakeLists\.txt|\.cmake)$
+        exclude: ^cmake/ports/
 
       - id: cmake-lint
         name: cmake-lint
         entry: uv run --frozen --no-build --group tooling -- cmake-lint --config-files .cmake-format.yaml
         language: system
         files: (CMakeLists\.txt|\.cmake)$
+        exclude: ^cmake/ports/
 
   # ------------------------------------------------------------------ Markdown
   - repo: https://github.com/DavidAnson/markdownlint-cli2
@@ -77,6 +83,7 @@ repos:
         # Pinned so the hook does not depend on whatever Node the machine
         # happens to have; markdownlint-cli2 requires a recent one.
         language_version: '22.22.2'
+        exclude: ^cmake/ports/
 
   # ------------------------------------------------------------ GitHub Actions
   - repo: https://github.com/rhysd/actionlint
@@ -97,6 +104,7 @@ repos:
     hooks:
       - id: shellcheck
         args: [--severity=style, --shell=bash]
+        exclude: ^cmake/ports/
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: 05c1426671b9237fb5e1444dd63aa5731bec0dfb  # frozen: v3.13.1-1
@@ -104,6 +112,7 @@ repos:
       - id: shfmt
         # Matches .editorconfig: 4-space indentation, LF, POSIX-safe bash.
         args: [--language-dialect, bash, --indent, '4', --case-indent, --write]
+        exclude: ^cmake/ports/
 
   # ------------------------------- Python maintenance scripts (no app runtime)
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -111,7 +120,9 @@ repos:
     hooks:
       - id: ruff-check
         args: [--fix]
+        exclude: ^cmake/ports/
       - id: ruff-format
+        exclude: ^cmake/ports/
 
   # ------------------------------------------------------------------ Spelling
   - repo: https://github.com/codespell-project/codespell
@@ -120,6 +131,7 @@ repos:
       - id: codespell
         args: [--ignore-words, .codespell-ignore-words.txt]
         additional_dependencies: [tomli]
+        exclude: ^cmake/ports/
 
   # ------------------------------------------- Whitespace, data and integrity
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -128,9 +140,12 @@ repos:
       # Whitespace: normalise to LF; Markdown uses explicit line breaks.
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=none]
+        exclude: ^cmake/ports/
       - id: end-of-file-fixer
+        exclude: ^cmake/ports/
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: ^cmake/ports/
       # Structured data. Workflow semantics remain actionlint's job.
       - id: check-yaml
       - id: check-json
