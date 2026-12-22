@@ -122,6 +122,15 @@ set(VCPKG_OVERLAY_TRIPLETS
     "${_cullfinch_source_dir}/cmake/triplets"
     CACHE STRING "cullfinch overlay triplets" FORCE)
 
+# Overlay ports are verbatim copies from the pinned baseline plus the smallest possible change, and
+# must be refreshed (or dropped) when builtin-baseline moves: an overlay wins over the registry, so
+# a stale one silently holds its port back. libmount is here because upstream names a single
+# mirrors.edge.kernel.org URL, and that mirror regularly times out or answers 404 to CI runners;
+# vcpkg only tries another host if the port lists one. The SHA512 still decides what is accepted.
+set(VCPKG_OVERLAY_PORTS
+    "${_cullfinch_source_dir}/cmake/ports"
+    CACHE STRING "cullfinch overlay ports" FORCE)
+
 # CMAKE_HOST_SYSTEM_PROCESSOR is not populated until project() runs, and every vcpkg variable has to
 # be set before that. Querying the machine directly is what makes this correct: relying on that
 # empty variable silently selected the x86_64 triplet on Apple Silicon, cross-built an x86_64 Qt,
@@ -371,8 +380,11 @@ set(VCPKG_MANIFEST_MODE
 set(VCPKG_MANIFEST_INSTALL
     ON
     CACHE BOOL "" FORCE)
+# vcpkg hard-links installed files to its packages/ staging tree, and dyld may resolve such a binary
+# to either name. Under packages/ an @loader_path rpath finds only that one port's libraries, so moc
+# intermittently died on libpcre2 during AUTOMOC. Dropping the staging tree leaves a single name.
 set(VCPKG_INSTALL_OPTIONS
-    "--x-abi-tools-use-exact-versions"
+    "--x-abi-tools-use-exact-versions;--clean-packages-after-build"
     CACHE STRING "" FORCE)
 
 if(CULLFINCH_OFFLINE)

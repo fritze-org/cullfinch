@@ -17,6 +17,7 @@ fail_fast: false
 exclude: |
   (?x)^(
       tests/fixtures/.*|
+      cmake/ports/.*|
       docs/design\.md|
       .*\.lock
   )$
