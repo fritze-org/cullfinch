@@ -53,6 +53,9 @@ compatibility option, and `-platform wayland` requires the native path.
 
 ## Build
 
+The `dev` preset runs clang-tidy, which `setup-macos.sh` does not install on Intel Macs. Use
+`dev-fast` there, or install LLVM 19 or newer yourself; CI pins LLVM 23.
+
 ```sh
 ./scripts/setup-linux.sh      # or ./scripts/setup-macos.sh
 cmake --preset dev
@@ -62,9 +65,6 @@ ctest --preset dev --output-on-failure
 
 The first configure fetches the pinned vcpkg checkout and builds Qt from source, which takes a
 while. Later configures reuse both.
-
-The `dev` preset runs clang-tidy and needs LLVM 23, which `setup-macos.sh` does not install on
-Intel Macs. Use `dev-fast` there, or install LLVM yourself.
 
 Useful knobs:
 
