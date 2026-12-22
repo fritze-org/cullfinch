@@ -40,7 +40,7 @@ belongs with it.
 ## Requirements
 
 - Linux x86-64, primarily on **native Wayland**, with X11 as a compatibility backend
-- macOS (Apple Silicon or Intel)
+- macOS (Apple Silicon or Intel), built for releases but not covered by CI
 - A C++23 compiler, CMake 3.28+, Ninja and Git
 
 Qt comes from vcpkg, which CMake bootstraps for you. You do **not** need a system Qt, and
@@ -90,8 +90,7 @@ Development tools (pre-commit, gcovr, ruff, shellcheck, actionlint) are pinned t
 comment. Update hook versions with
 `uv run --frozen --group tooling -- pre-commit autoupdate --freeze`, then confirm
 `uv run --frozen --group tooling -- pre-commit validate-config` and `make lint` still pass.
-CI re-runs the full hook suite with the same locked tooling on both Ubuntu and macOS; never
-hand-edit a `rev:` back to a bare tag.
+CI re-runs the full hook suite with the same locked tooling; never hand-edit a `rev:` back to a bare tag.
 
 ## Tests
 

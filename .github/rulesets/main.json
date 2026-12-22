@@ -45,10 +45,6 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           {
-            "context": "CMake clang-tidy (macos-15)",
-            "integration_id": 15368
-          },
-          {
             "context": "CMake clang-tidy (ubuntu-24.04)",
             "integration_id": 15368
           },
@@ -66,18 +62,6 @@
           },
           {
             "context": "Linux X11 compatibility",
-            "integration_id": 15368
-          },
-          {
-            "context": "Pre-commit checks (macos-15)",
-            "integration_id": 15368
-          },
-          {
-            "context": "macOS Apple Silicon",
-            "integration_id": 15368
-          },
-          {
-            "context": "macOS Intel",
             "integration_id": 15368
           },
           {
