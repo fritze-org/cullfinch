@@ -305,9 +305,12 @@ void TestWallViewer::resizingTilesWaitsForTheSizeToSettle() {
 
     // A slider being dragged: many sizes in quick succession. The previews
     // already on screen are scaled meanwhile; nothing is decoded per step.
+    // Only posted events are delivered, which is all layout needs: running the
+    // event loop would also fire timers, and a step that a loaded compositor
+    // stretches past the refinement delay is a size that legitimately held.
     for (int width = 144; width <= 320; width += 16) {
         window_->setTileWidth(width);
-        QCoreApplication::processEvents();
+        QCoreApplication::sendPostedEvents();
     }
     QCOMPARE(images_->requests().size(), before);
 

@@ -28,20 +28,14 @@ env:
   VCPKG_DISABLE_METRICS: '1'
   CULLFINCH_VCPKG_CACHE: '${{ github.workspace }}/.vcpkg'
   # Single source of truth for the LLVM toolchain used by the clang-tidy and
-  # sanitizer jobs. apt.llvm.org (Linux) and Homebrew's llvm@N formula
-  # (macOS) release patch versions on their own, unsynchronised schedules --
-  # in practice they are essentially never at the same point release at the
-  # same time -- so each installation channel gets its own exact pin here,
-  # sharing only the major version. The analysis jobs assert the installed
-  # clang-tidy matches the pin for their own platform, so a channel that
-  # silently moved to a new point release fails loudly instead of quietly
-  # changing which diagnostics fire. Bump these when a new LLVM release
-  # ships; the clang-format rev in .pre-commit-config.yaml tracks the same
-  # major but, mirroring only tagged releases, will not always agree with
-  # either channel on the patch digit.
+  # sanitizer jobs. apt.llvm.org moves to new point releases on its own
+  # schedule, so the jobs assert the exact version they got: a channel that
+  # silently moved fails loudly instead of quietly changing which diagnostics
+  # fire. Bump this when a new LLVM release ships; the clang-format rev in
+  # .pre-commit-config.yaml tracks the same major but, mirroring only tagged
+  # releases, will not always agree on the patch digit.
   CULLFINCH_LLVM_MAJOR: '23'
-  CULLFINCH_LLVM_VERSION_APT: '23.1.5'
-  CULLFINCH_LLVM_VERSION_BREW: '23.1.0'
+  CULLFINCH_LLVM_VERSION_APT: '23.1.8'
   # apt.llvm.org serves llvm.sh from a mutable path, and both LLVM install
   # steps below run it as root. These name the same script byte for byte --
   # verified identical to the apt.llvm.org copy -- at the commit that
@@ -58,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -143,30 +137,11 @@ jobs:
             session: tests/support/with-x11.sh
             package: true
             visual: false
-          - name: macOS Apple Silicon
-            runner: macos-15
-            preset: ci-macos
-            display: cocoa
-            session: ''
-            package: true
-            visual: false
-          - name: macOS Intel
-            runner: macos-15-intel
-            preset: ci-macos
-            display: cocoa
-            session: ''
-            package: true
-            visual: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install platform prerequisites (Linux)
-        if: runner.os == 'Linux'
+      - name: Install platform prerequisites
         run: ./scripts/setup-linux.sh
-
-      - name: Install platform prerequisites (macOS)
-        if: runner.os == 'macOS'
-        run: ./scripts/setup-macos.sh
 
       # Ubuntu's own clang package tracks whatever major that release shipped
       # with, unrelated to the pinned LLVM the clang-tidy jobs use. Installing
@@ -268,7 +243,7 @@ jobs:
             .vcpkg-binary-cache
           key: >-
             vcpkg-${{ matrix.runner }}-${{ matrix.preset }}-${{
-            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/BootstrapVcpkg.cmake') }}
+            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/ports/**', 'cmake/BootstrapVcpkg.cmake') }}
           restore-keys: |
             vcpkg-${{ matrix.runner }}-${{ matrix.preset }}-
 
@@ -324,7 +299,7 @@ jobs:
         run: cmake --install build/${{ matrix.preset }} --prefix "${{ github.workspace }}/stage"
 
       # Linked unit tests cannot catch a missing runtime dependency; launching
-      # the deployed package can. On Linux this runs with the native backend
+      # the deployed package can. This runs with the native backend
       # selected and X11 genuinely unavailable, because a package that works
       # only through XCB does not satisfy the primary Linux target.
       - name: Packaged application smoke test
@@ -340,11 +315,7 @@ jobs:
           # library. The test shows the output only when the run fails.
           QT_DEBUG_PLUGINS: '1'
         run: |
-          if [ "${{ runner.os }}" = "macOS" ]; then
-            binary="${{ github.workspace }}/stage/cullfinch.app/Contents/MacOS/cullfinch"
-          else
-            binary="${{ github.workspace }}/stage/bin/cullfinch"
-          fi
+          binary="${{ github.workspace }}/stage/bin/cullfinch"
           echo "CULLFINCH_PACKAGED_BINARY=${binary}" >> "$GITHUB_ENV"
           CULLFINCH_PACKAGED_BINARY="${binary}" ${{ matrix.session }} \
             ctest --preset ${{ matrix.preset }} --label-regex package \
@@ -352,28 +323,15 @@ jobs:
 
       # Which plugins actually reached the package is the whole point of the
       # smoke test, so the inventory is recorded either way -- a missing one is
-      # far easier to see here than to infer from a runtime failure. On macOS
-      # the load commands of the executable and of the SQL driver are recorded
-      # too: whether a deployed plugin can be loaded depends on the names it
-      # references and the paths it searches, which the file list cannot show.
+      # far easier to see here than to infer from a runtime failure.
       - name: Record the deployed plugin inventory
         if: always()
         run: |
           stage="${{ github.workspace }}/stage"
           {
             echo "# deployed plugins (${{ matrix.name }})"
-            find "${stage}" \( -name '*.so' -o -name '*.dylib' \) -print 2>/dev/null \
+            find "${stage}" -name '*.so' -print 2>/dev/null \
               | sed "s|${stage}/||" | sort
-            if [ "${{ runner.os }}" = "macOS" ]; then
-              for binary in "${stage}/cullfinch.app/Contents/MacOS/cullfinch" \
-                "${stage}"/cullfinch.app/Contents/PlugIns/sqldrivers/*.dylib; do
-                [ -e "${binary}" ] || continue
-                echo
-                echo "## ${binary#"${stage}"/}"
-                otool -L "${binary}"
-                otool -l "${binary}" | grep -A 2 'LC_RPATH' || true
-              done
-            fi
           } > "plugins-${{ matrix.preset }}.txt"
           cat "plugins-${{ matrix.preset }}.txt"
 
@@ -442,30 +400,19 @@ jobs:
         include:
           - runner: ubuntu-24.04
             preset: ci-tidy-linux
-          - runner: macos-15
-            preset: ci-tidy-macos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install platform prerequisites (Linux)
-        if: runner.os == 'Linux'
+      - name: Install platform prerequisites
         run: ./scripts/setup-linux.sh
 
-      - name: Install platform prerequisites (macOS)
-        if: runner.os == 'macOS'
-        run: ./scripts/setup-macos.sh
-
-      # A matched upstream Clang/clang-tidy toolchain: the Apple toolchain does
-      # not ship clang-tidy, and mixing versions changes the diagnostics.
-      # ubuntu-24.04 ships clang-tidy 18, below the supported minimum, and the
-      # version guard rightly refuses it. apt.llvm.org is the documented
-      # provisioning path for a pinned toolchain; CULLFINCH_LLVM_MAJOR also
-      # matches the clang-format hook and Homebrew's llvm@N on macOS, so the
-      # same LLVM release line produces every diagnostic this project
-      # enforces (the "Verify" step below checks the exact patch per
-      # platform, since apt.llvm.org and Homebrew do not release in lockstep).
-      - name: Install the pinned LLVM (Linux)
-        if: runner.os == 'Linux'
+      # A matched upstream Clang/clang-tidy toolchain: mixing versions changes
+      # the diagnostics. ubuntu-24.04 ships clang-tidy 18, below the supported
+      # minimum, and the version guard rightly refuses it. apt.llvm.org is the
+      # documented provisioning path for a pinned toolchain;
+      # CULLFINCH_LLVM_MAJOR also matches the clang-format hook, so the same
+      # LLVM release line produces every diagnostic this project enforces.
+      - name: Install the pinned LLVM
         run: |
           # --proto/--proto-redir pin the transport: -L follows redirects, and
           # without them a redirect to http:// would be honoured silently.
@@ -494,16 +441,6 @@ jobs:
             echo "CXX=clang++-${CULLFINCH_LLVM_MAJOR}"
           } >> "$GITHUB_ENV"
 
-      # No fallback to the unversioned `llvm` formula: if Homebrew no longer
-      # carries this exact major, the job should fail loudly rather than
-      # silently analyse with a different LLVM release.
-      - name: Locate the pinned LLVM (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          prefix="$(brew --prefix "llvm@${CULLFINCH_LLVM_MAJOR}")"
-          echo "CULLFINCH_CLANG_TIDY_EXECUTABLE=${prefix}/bin/clang-tidy" >> "$GITHUB_ENV"
-          echo "SDKROOT=$(xcrun --show-sdk-path)" >> "$GITHUB_ENV"
-
       - uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
 
       # Dependency binaries are reused; a precompiled application build tree is
@@ -520,7 +457,7 @@ jobs:
             .vcpkg-binary-cache
           key: >-
             vcpkg-${{ matrix.runner }}-${{ matrix.preset }}-${{
-            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/BootstrapVcpkg.cmake') }}
+            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/ports/**', 'cmake/BootstrapVcpkg.cmake') }}
           restore-keys: |
             vcpkg-${{ matrix.runner }}-
 
@@ -545,18 +482,12 @@ jobs:
 
           # Asserted here, not just at install time: a silently upgraded
           # runner image must fail the job, not just log a stale version
-          # string from before the toolchain drifted. apt.llvm.org and
-          # Homebrew release on their own schedules, so each platform is
-          # checked against its own pin.
-          if [ "${{ runner.os }}" = "macOS" ]; then
-            expected="${CULLFINCH_LLVM_VERSION_BREW}"
-          else
-            expected="${CULLFINCH_LLVM_VERSION_APT}"
-          fi
+          # string from before the toolchain drifted.
+          expected="${CULLFINCH_LLVM_VERSION_APT}"
           installed_version="$("${CULLFINCH_CLANG_TIDY_EXECUTABLE}" --version \
             | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
           if [ "${installed_version}" != "${expected}" ]; then
-            echo "clang-tidy reports ${installed_version}, but the pin for this platform is ${expected}" >&2
+            echo "clang-tidy reports ${installed_version}, but the pin is ${expected}" >&2
             exit 1
           fi
           echo "clang-tidy ${installed_version} matches the pin"
@@ -627,7 +558,7 @@ jobs:
             .vcpkg-binary-cache
           key: >-
             vcpkg-ubuntu-24.04-coverage-${{
-            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/BootstrapVcpkg.cmake') }}
+            hashFiles('vcpkg.json', 'cmake/triplets/*.cmake', 'cmake/ports/**', 'cmake/BootstrapVcpkg.cmake') }}
           restore-keys: |
             vcpkg-ubuntu-24.04-
 

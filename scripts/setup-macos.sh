@@ -15,13 +15,22 @@ fi
 # libtool ships the ltdl development files those ports look for.
 brew install ninja pkg-config autoconf autoconf-archive automake libtool
 
-if ! command -v uv >/dev/null 2>&1; then
-    brew install uv
-fi
+# Homebrew no longer publishes Intel bottles, so there these two would be compiled
+# from source -- Rust and OpenSSL for uv, then all of LLVM -- which takes hours.
+# Neither is needed to build or test: uv only runs the commit hooks, and LLVM is
+# only here for clang-tidy, which the Intel jobs do not run.
+if [[ "$(uname -m)" == "x86_64" ]]; then
+    echo "Intel Mac: skipping uv and llvm@23, which Homebrew would build from source."
+    echo "For the commit hooks, install uv from https://docs.astral.sh/uv/ instead."
+else
+    if ! command -v uv >/dev/null 2>&1; then
+        brew install uv
+    fi
 
-# The pinned LLVM used for clang-tidy analysis. The Apple toolchain does not
-# ship clang-tidy, and mixing LLVM versions changes which diagnostics appear.
-brew install llvm@23 || brew install llvm
+    # The pinned LLVM used for clang-tidy analysis. The Apple toolchain does not
+    # ship clang-tidy, and mixing LLVM versions changes which diagnostics appear.
+    brew install llvm@23 || brew install llvm
+fi
 
 xcode-select --print-path >/dev/null 2>&1 || {
     echo "Command Line Tools are required: run 'xcode-select --install'" >&2
