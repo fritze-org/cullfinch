@@ -17,11 +17,13 @@ fail_fast: false
 exclude: |
   (?x)^(
       tests/fixtures/.*|
-      cmake/ports/.*|
       docs/design\.md|
       .*\.lock
   )$
 
+# cmake/ports holds copies of upstream vcpkg ports, kept comparable with their
+# source. The hooks that would reformat them or judge their style each exclude it;
+# the integrity and private-key hooks still apply.
 repos:
   # ---------------------------------------------------------------- C++ format
   # Track the same LLVM major as CULLFINCH_LLVM_MAJOR in
@@ -46,6 +48,7 @@ repos:
         exclude: |
           (?x)^(
               tests/fixtures/.*|
+              cmake/ports/.*|
               uv\.lock
           )$
 
@@ -62,12 +65,14 @@ repos:
           --in-place
         language: system
         files: (CMakeLists\.txt|\.cmake)$
+        exclude: ^cmake/ports/
 
       - id: cmake-lint
         name: cmake-lint
         entry: uv run --frozen --no-build --group tooling -- cmake-lint --config-files .cmake-format.yaml
         language: system
         files: (CMakeLists\.txt|\.cmake)$
+        exclude: ^cmake/ports/
 
   # ------------------------------------------------------------------ Markdown
   - repo: https://github.com/DavidAnson/markdownlint-cli2
@@ -120,6 +125,7 @@ repos:
       - id: codespell
         args: [--ignore-words, .codespell-ignore-words.txt]
         additional_dependencies: [tomli]
+        exclude: ^cmake/ports/
 
   # ------------------------------------------- Whitespace, data and integrity
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -128,9 +134,12 @@ repos:
       # Whitespace: normalise to LF; Markdown uses explicit line breaks.
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=none]
+        exclude: ^cmake/ports/
       - id: end-of-file-fixer
+        exclude: ^cmake/ports/
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: ^cmake/ports/
       # Structured data. Workflow semantics remain actionlint's job.
       - id: check-yaml
       - id: check-json

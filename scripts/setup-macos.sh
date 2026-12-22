@@ -22,6 +22,7 @@ brew install ninja pkg-config autoconf autoconf-archive automake libtool
 if [[ "$(uname -m)" == "x86_64" ]]; then
     echo "Intel Mac: skipping uv and llvm@23, which Homebrew would build from source."
     echo "For the commit hooks, install uv from https://docs.astral.sh/uv/ instead."
+    echo "Build with the dev-fast preset; dev runs clang-tidy and needs LLVM 23."
 else
     if ! command -v uv >/dev/null 2>&1; then
         brew install uv
