@@ -11,12 +11,12 @@ dependencies = []
 
 [dependency-groups]
 tooling = [
-  "pre-commit==4.6.2",
-  "gcovr==8.6",
-  "shellcheck-py==0.11.0.1",
-  "actionlint-py-kjanat==1.13.0.41",
+  "pre-commit==4.7.0",
+  "gcovr==8.9",
+  "shellcheck-py==0.12.0.1",
+  "actionlint-py-kjanat==1.15.0.53",
   "cmakelang==0.6.13",
-  "ruff==0.16.6",
+  "ruff==0.17.8",
 ]
 
 [tool.uv]
