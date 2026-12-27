@@ -124,9 +124,11 @@ set(VCPKG_OVERLAY_TRIPLETS
 
 # Overlay ports are verbatim copies from the pinned baseline plus the smallest possible change, and
 # must be refreshed (or dropped) when builtin-baseline moves: an overlay wins over the registry, so
-# a stale one silently holds its port back. libmount is here because upstream names a single
-# mirrors.edge.kernel.org URL, and that mirror regularly times out or answers 404 to CI runners;
-# vcpkg only tries another host if the port lists one. The SHA512 still decides what is accepted.
+# a stale one silently holds its port back. They exist because vcpkg only tries another host if the
+# port lists one, and upstream names a single host that fails CI runners: libmount's
+# mirrors.edge.kernel.org times out or answers 404, and gitlab.freedesktop.org, behind dbus,
+# fontconfig and freetype, answers 429 when it rate-limits. The SHA512 still decides what is
+# accepted.
 set(VCPKG_OVERLAY_PORTS
     "${_cullfinch_source_dir}/cmake/ports"
     CACHE STRING "cullfinch overlay ports" FORCE)
