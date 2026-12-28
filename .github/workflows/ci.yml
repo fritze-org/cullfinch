@@ -220,7 +220,7 @@ jobs:
             echo "ASAN_SYMBOLIZER_PATH=${symbolizer}"
           } >> "$GITHUB_ENV"
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       # Cache keys cover the OS, architecture, compiler identity, the manifest
       # and baseline, and the triplets. vcpkg still validates ABI compatibility
@@ -441,7 +441,7 @@ jobs:
             echo "CXX=clang++-${CULLFINCH_LLVM_MAJOR}"
           } >> "$GITHUB_ENV"
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       # Dependency binaries are reused; a precompiled application build tree is
       # not, because an up-to-date build would perform no analysis at all.
@@ -544,7 +544,7 @@ jobs:
       - name: Sync the locked tooling environment
         run: uv sync --locked --no-build --group tooling
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       - name: Restore the vcpkg dependency cache
         id: vcpkg-cache
@@ -603,7 +603,7 @@ jobs:
         run: python3 scripts/validate_coverage_report.py build/coverage/coverage/coverage.xml
 
       - name: Upload to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: build/coverage/coverage/coverage.xml
           disable_search: true

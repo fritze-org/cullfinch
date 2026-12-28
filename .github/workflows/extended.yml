@@ -30,7 +30,7 @@ jobs:
       - name: Install platform prerequisites
         run: ./scripts/setup-linux.sh
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       # No cache is restored on purpose: a warm cache passing establishes
       # nothing about whether the bootstrap and the sources still work.
@@ -49,7 +49,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       # Offline must be a real network-disabled acquisition policy, not a
       # "skip git pull" flag: with nothing provisioned it has to fail loudly.
@@ -110,7 +110,7 @@ jobs:
             sudo apt-get install --no-install-recommends -y mutter
           fi
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       # The build below is 40 minutes. A compositor that cannot start at all
       # is worth knowing about before spending them, and this answers in one.
@@ -160,7 +160,7 @@ jobs:
       - name: Install platform prerequisites
         run: ./scripts/setup-linux.sh
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       - name: Configure and build
         run: |
@@ -191,7 +191,7 @@ jobs:
       - name: Install platform prerequisites
         run: ./scripts/setup-linux.sh
 
-      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       - name: Configure and build
         run: |
